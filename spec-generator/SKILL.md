@@ -19,7 +19,7 @@ description: "为任意技术栈项目生成、优化或对齐 AGENTS.md 与 .ag
 | 仅推荐 Skills | `01-intake` → `02-stack` §1.0-A（确认多项目范围）→ §1.0-B（逐项目轻量技术栈预检）→ `04-generate-deliver` §6 |
 | 启用 AI 开发工作流（仅适用于新生成 / 优化已有 / 集成本地技能，阶段三之后、阶段四之前） | `05-workflow-mode` + `WORKFLOW-GUIDE.md` → 按选定模式生成资产，再回主流程阶段四（规范以已确认的工作流为基础） |
 
-模板按需读取，禁止预加载：`templates/AGENTS.template.md`、`rule-file.template.md`、`framework-components.template.md`、`rule-domain-mapping.md`、`checklist.md`。
+模板按需读取，禁止预加载：`templates/AGENTS.template.md`、`rule-file.template.md`、`framework-components.template.md`、`rule-domain-mapping.md`、`pre-flight-gate.md`、`checklist.md`。
 
 ## 1. 铁律
 
@@ -44,8 +44,8 @@ description: "为任意技术栈项目生成、优化或对齐 AGENTS.md 与 .ag
 | 2 深度检索 | 用 Context7 / CodeGraph 取最佳实践、组件清单、参考项目结构 | 技术最佳实践摘要、组件清单 | 每个技术维度均有来源标注 | [03-research](references/03-research.md) |
 | 3 范围确认 | 输出位置、形式、规则域、语言 | 输出范围记录 | 用户确认范围 | [04-generate-deliver](references/04-generate-deliver.md) §3 |
 | 3.5 工作流模式（可选） | 探测本机开发工具及其依赖；多选确认生效落点、模式与依赖及 token 成本；确定规范所依据的工作流 | 工具状态、安装记录、规则映射，通用落点 `.agents/` 安装记录、项目级 MCP 配置与实测记录，以及所选模式实际需要的工作流资产与项目级 Skills | 用户确认模式和安装操作；完整模式依赖可用；每个选中落点必需 Skill 齐全；已配置 MCP 逐个实测通过；阶段四受影响规则已列出 | [05-workflow-mode](references/05-workflow-mode.md) + [WORKFLOW-GUIDE](WORKFLOW-GUIDE.md) |
-| 4 生成规范 | 综合项目证据、用户确认、动态检索与技能内置规则，按顺序生成 AGENTS.md 与规则文件 | 规范文件 | 清单内文件全部落盘 | 同上 §4 |
-| 5 自检交付 | 按 checklist 自检并交付 | 自检报告、文件清单 | checklist 无未解释的失败项 | 同上 §5 |
+| 4 生成规范 | 综合项目证据、用户确认、动态检索与技能内置规则，按顺序生成 AGENTS.md 与规则文件 | 规范文件 | 快速门禁通过；清单内文件全部落盘 | 同上 §4 |
+| 5 自检交付 | 按终检清单自检并交付 | 自检报告、文件清单 | checklist 无未解释的失败项 | 同上 §5 |
 | 6 Skills 推荐 | 按用户选择检索 skills.sh；仅获准后更新 README | 推荐 Skills 章节 | 推荐已交付；若用户同意写 README，则更新成功或输出降级文件 | 同上 §6 |
 
 阶段 3.5 是可选分支，不计入七个必经阶段；只适用于意图 1–3。阶段 0 的确认工具不可用时，按 `01-intake.md` 中的普通对话降级流程执行。
@@ -71,7 +71,7 @@ description: "为任意技术栈项目生成、优化或对齐 AGENTS.md 与 .ag
 
 ## 4. 质量门禁
 
-- 生成前后各执行一次 `templates/checklist.md`，按项目类型只取适用项。
+- 两层自检：写入前执行一次 `templates/pre-flight-gate.md` 快速门禁（约 30 项边界门禁，全部适用项通过才开始落盘）；交付前执行一次 `templates/checklist.md` 终检（按项目类型只取适用项）。禁止用终检清单替代门禁，也禁止生成前后各跑一遍全量清单。
 - 自检报告用表格输出「通过 / 待补充 / 不适用」，不得留空。
 - 每项技术最佳实践必须可追溯到来源（Context7 库 ID、URL、本地技能路径或 CodeGraph 查询），并标注检索日期。
 
@@ -136,7 +136,9 @@ RECOMMENDED-SKILLS.md                     # 获准更新 README 但写入失败�
 
 ## 8. 版本
 
-当前版本：1.0.13
+当前版本：1.0.14
+
+1.0.14：自检拆两层——新增 `templates/pre-flight-gate.md` 写入前快速门禁（约 30 项，落盘前一次通过）；`checklist.md` 改为交付终检，仅在交付前执行一次，替代原「生成前后各执行一次全量清单」；`04-generate-deliver.md` §4.1-A / §5.1 同步引用；`verify-parity.mjs` 新增门禁存在与两层自检断言。
 
 1.0.13：审查修复——语言规则统一为「默认中文、跟随用户语言」，自检清单语言检查项同步；五大支柱补充一句话定义；frontmatter 触发描述补充中文触发场景与「推荐 Skills」能力；`03-research.md` 小节编号对齐阶段号（3.x → 2.x）；自检清单章节归序（十-A / 十-B / 十一-B）；`verify-parity.mjs` 断言与 1.0.12 措辞同步并新增支柱定义检查；`05-workflow-mode.md` 与 `WORKFLOW-GUIDE.md` 补充目录。
 
