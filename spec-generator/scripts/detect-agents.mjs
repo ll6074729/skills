@@ -8,6 +8,7 @@
  * 3. 用户主目录下的配置目录；
  * 4. 目标项目内的工具专属目录；
  * 5. 当前进程的环境变量（命中即视为「当前正在使用」）。
+ * 6. 通用落点 `.agents/skills/` 固定提供（非探测项，跨工具共享，工作流组件统一下沉于此）。
  *
  * 用法：
  *   node scripts/detect-agents.mjs [--project /path/to/repo] [--json]
@@ -223,9 +224,16 @@ function main() {
   const results = AGENTS.map((agent) => detect(agent, project));
   const installed = results.filter((item) => item.installed);
   const current = results.find((item) => item.current) ?? null;
+  const universalSkillsDir = ".agents/skills";
 
   if (flags.json) {
-    const payload = { project, detectedAt: new Date().toISOString(), current: current?.id ?? "", results };
+    const payload = {
+      project,
+      detectedAt: new Date().toISOString(),
+      current: current?.id ?? "",
+      universalSkillsDir,
+      results,
+    };
     process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
     return 0;
   }
@@ -246,6 +254,8 @@ function main() {
     ].filter(Boolean).join("<br/>") || "-";
     lines.push(`| ${item.name} | ${item.installed ? "是" : "否"} | ${item.current ? "是" : "-"} | ${evidence} | ${item.skillsDir} |`);
   }
+  lines.push("");
+  lines.push(`通用落点：${universalSkillsDir}/（跨工具共享，工作流组件统一下沉于此，可与其他落点组合勾选）`);
   lines.push("");
   lines.push(installed.length
     ? `共命中 ${installed.length} 个已安装工具；请让用户确认本次要在哪些工具中生效。`

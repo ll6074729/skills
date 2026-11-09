@@ -1,11 +1,11 @@
 ---
 name: "spec-generator"
-description: "为任意技术栈项目生成 AGENTS.md 与 .agents/rules/ 规范体系。按阶段渐进加载 references，优先用 Context7 获取版本化官方文档、CodeGraph 做代码图分析，替代整页抓取与源码通读。Invoke when user wants to generate, optimize, or align project specifications, AGENTS.md, .agents/rules/, or standardize a new/existing project."
+description: "为任意技术栈项目生成、优化或对齐 AGENTS.md 与 .agents/rules/ 规范体系，也可集成本地 SKILL.md 素材、从 skills.sh 推荐开发 Skills。当用户提到生成 / 编写 / 优化 / 对齐项目规范、AGENTS.md、规则文件、开发约定，或想标准化新项目、治理老项目规范，或为项目挑选合适的 skills 时使用——即使用户没有点名「规范」二字。技术细节一律实时检索（Context7 优先），不依赖固定指南。"
 ---
 
 # 项目规范体系生成器（spec-generator）
 
-根据项目事实、用户确认的需求、动态检索到的官方资料生成规范体系，并遵循技能内置的五大设计支柱：AI 原生、SSOT 驱动、门禁强制、性能先行、防御设计。**不依赖外部固定指南；技术细节一律实时检索并由用户确认。**
+根据项目事实、用户确认的需求、动态检索到的官方资料生成规范体系，并遵循技能内置的五大设计支柱：AI 原生、SSOT 驱动、门禁强制、性能先行、防御设计。五大支柱释义——AI 原生：规范同时约束人与 AI Agent 的行为，含禁止行为与行为门禁；SSOT 驱动：同一约定只在一处定义，其余位置引用而非复制；门禁强制：关键约定必须配可执行的验证命令与审查要求；性能先行：接口性能是设计基础约束，不做事后补救；防御设计：安全、数据权限、幂等与可观测性内建于规则域。**不依赖外部固定指南；技术细节一律实时检索并由用户确认。**
 
 ## 0. 渐进披露（强制）
 
@@ -23,19 +23,19 @@ description: "为任意技术栈项目生成 AGENTS.md 与 .agents/rules/ 规范
 
 ## 1. 铁律
 
-1. 阶段零必须最先执行，用 `AskUserQuestion` 显式确认意图，禁止按宿主环境假设意图。
-2. 七阶段顺序不可跳过；每阶段出口条件见 §2，未达成不得进入下一阶段。
-3. 禁止凭训练知识定技术栈或最佳实践：Context7 → WebSearch → WebFetch，逐级降级。
+1. 阶段零必须最先执行，显式确认意图；若宿主无 `AskUserQuestion`，用普通对话逐项询问并记录答案，不得因此跳过确认或按宿主环境假设意图。
+2. 七个必经阶段顺序不可跳过；可选阶段 3.5 仅在用户启用工作流时插入，出口条件见 §2。
+3. 禁止凭训练知识定技术栈或最佳实践：Context7 启用且覆盖时优先使用；未启用或未覆盖时用 WebSearch，需核对具体页面再用 WebFetch。
 4. 禁止硬编码固定技术选项；选择题先检索后提供 ≥3 个选项、附推荐理由并支持 Other。只需确认或批准的事项可用明确的「是 / 否 / 修改」确认，不强行拼凑无关选项。
 5. 技术栈适配只允许改实现细节（文件后缀、ORM 语法、框架 API），不得跳过技能内置原则与已确认的工作流约束。
-6. 生成内容与回复一律中文；术语、代码标识符、命令、配置保留原语言。
+6. 生成内容与回复默认中文，用户使用其他语言时与用户语言保持一致；术语、代码标识符、命令、配置保留原语言。
 7. 组件名、版本、API 必须有检索来源；无来源标注「待补充」，禁止臆造。
 8. 只写规范类文件，不改业务代码，不生成示例业务代码。
 9. 单一事实来源：同一约定只在引用文件中定义一次，其余位置引用而非复制。
 10. 外部检索结果先压缩为精炼摘要再进入正文，禁止整段粘贴。
 11. 启用工作流模式时，规范必须以该工作流为基础生成或回改；关闭时任何规则文件不得出现 OpenSpec、Superpowers、`.ai-workflow/` 内容。
 
-## 2. 七阶段主流程
+## 2. 主流程（七个必经阶段，另含一个可选分支）
 
 | 阶段 | 目标 | 关键产物 | 出口条件 | 细则 |
 |---|---|---|---|---|
@@ -43,10 +43,12 @@ description: "为任意技术栈项目生成 AGENTS.md 与 .agents/rules/ 规范
 | 1 技术栈确认 | 项目范围 / 多项目边界 → 逐项目类型与预检 → 测试和 CI/CD 需求确认 → 逐维度检索确认 → 开源项目推荐 | 项目清单、逐项目技术栈与测试 / CI/CD 决策、参考项目 | 范围确认；各项目维度已确认或标「待定」 | [02-stack](references/02-stack.md) |
 | 2 深度检索 | 用 Context7 / CodeGraph 取最佳实践、组件清单、参考项目结构 | 技术最佳实践摘要、组件清单 | 每个技术维度均有来源标注 | [03-research](references/03-research.md) |
 | 3 范围确认 | 输出位置、形式、规则域、语言 | 输出范围记录 | 用户确认范围 | [04-generate-deliver](references/04-generate-deliver.md) §3 |
-| 3.5 工作流模式（可选） | 探测本机开发工具及其依赖；确认模式、依赖与 token 成本；确定规范所依据的工作流 | 工具状态、安装记录、规则映射，以及所选模式实际需要的工作流资产与项目级 Skills | 用户确认模式和安装操作；完整模式依赖可用；阶段四受影响规则已列出 | [05-workflow-mode](references/05-workflow-mode.md) + [WORKFLOW-GUIDE](WORKFLOW-GUIDE.md) |
+| 3.5 工作流模式（可选） | 探测本机开发工具及其依赖；多选确认生效落点、模式与依赖及 token 成本；确定规范所依据的工作流 | 工具状态、安装记录、规则映射，通用落点 `.agents/` 安装记录、项目级 MCP 配置与实测记录，以及所选模式实际需要的工作流资产与项目级 Skills | 用户确认模式和安装操作；完整模式依赖可用；每个选中落点必需 Skill 齐全；已配置 MCP 逐个实测通过；阶段四受影响规则已列出 | [05-workflow-mode](references/05-workflow-mode.md) + [WORKFLOW-GUIDE](WORKFLOW-GUIDE.md) |
 | 4 生成规范 | 综合项目证据、用户确认、动态检索与技能内置规则，按顺序生成 AGENTS.md 与规则文件 | 规范文件 | 清单内文件全部落盘 | 同上 §4 |
 | 5 自检交付 | 按 checklist 自检并交付 | 自检报告、文件清单 | checklist 无未解释的失败项 | 同上 §5 |
 | 6 Skills 推荐 | 按用户选择检索 skills.sh；仅获准后更新 README | 推荐 Skills 章节 | 推荐已交付；若用户同意写 README，则更新成功或输出降级文件 | 同上 §6 |
+
+阶段 3.5 是可选分支，不计入七个必经阶段；只适用于意图 1–3。阶段 0 的确认工具不可用时，按 `01-intake.md` 中的普通对话降级流程执行。
 
 ## 3. 工具调用契约（接入位置与调用逻辑）
 
@@ -56,11 +58,11 @@ description: "为任意技术栈项目生成 AGENTS.md 与 .agents/rules/ 规范
 |---|---|---|---|---|---|
 | 版本化官方文档 | Context7 MCP | 阶段一维度确认、阶段二最佳实践、阶段四组件清单 | `resolve-library-id(libraryName, query)` → `query-docs(libraryId, topic)` | 每库 ≤3 次查询，同主题命中即停 | WebSearch（关键词含年份）→ WebFetch 单页单章节 |
 | 代码结构分析 | CodeGraph MCP / CLI | 阶段一预检补充、阶段二参考项目分析、优化已有规范 | `codegraph_status` → `codegraph_explore(query)` → `codegraph_node(symbol)` | 只保留约定、路径与代表符号 | `codegraph` CLI；再降级 Glob + 定向 Read |
-| 时效性与社区趋势 | WebSearch | Context7 未覆盖、需横向对比时 | 单维度 ≤4 次查询 | 只保留结论与来源 | 标注「未经最新实践验证」 |
-| 单页补充 | WebFetch | 官方文档无 Context7 索引时 | 一次一页，按章节取 | 只取目标章节 | 跳过并告知用户 |
+| 时效性与社区趋势 | WebSearch | Context7 未启用 / 未覆盖，或需横向对比时 | 单维度 ≤4 次查询 | 只保留结论与来源 | 标注「未经最新实践验证」 |
+| 单页补充 | WebFetch | WebSearch 找到需核实的官方页面，或官方文档无 Context7 索引时 | 一次一页，按章节取 | 只取目标章节 | 保留缺失项并告知用户 |
 | 项目预检 | Glob / LS / Read | 阶段一 | 扫描配置文件 → 只读命中的配置 | 只保留关键配置项 | CodeGraph `files` / `query` |
 | 本地技能解析 | Glob / LS / Read | 阶段零 | 校验路径 → 读 frontmatter → 摘要 | 只留摘要与片段 | 跳过本地技能集成 |
-| 用户决策 | AskUserQuestion | 阶段 0 / 1 / 3 / 3.5 | 选择题 ≥3 个选项并标推荐；确认 / 批准可用「是 / 否 / 修改」 | — | 禁止默认代替用户决策 |
+| 用户决策 | AskUserQuestion；不可用时普通对话 | 阶段 0 / 1 / 3 / 3.5 | 选择题 ≥3 个选项并标推荐；确认 / 批准可用「是 / 否 / 修改」 | 普通对话逐项询问并记录 | 禁止默认代替用户决策 |
 | 并行检索 | Task | 仅当阶段零开启子代理并行时，在阶段一确认后启动并于阶段六汇总 | 按技术维度并行子代理 | 每子代理 ≤5 条 | 主流程串行检索 |
 
 **Context7 调用要点**：先按技术名解析 library（如 `nestjs`、`vue`、`typeorm`），再用窄主题查询（`dependency injection`、`middleware`、`transactions`）。同一 library 同一主题只查一次，命中即停；禁止用它查与本项目技术栈无关的库。
@@ -120,6 +122,8 @@ RECOMMENDED-SKILLS.md                     # 获准更新 README 但写入失败�
 # 完整模式：生成完整闭环资产（包括三个项目级 Skills 与 openspec/）
 # 轻量模式：仅生成共同资产、ai-dev-workflow 与 project-quality-gate；不生成 openspec/、implement-change
 # 自定义模式：只生成用户确认启用的阶段、依赖与对应资产，不保留被排除阶段的文件或路由
+# 工作流组件统一存放项目 .agents/skills/（跨工具共享的唯一事实来源，含 OpenSpec 宿主侧件 / Superpowers / Ponytail / gstack / AOCI 技能件），宿主不识别时分发副本
+# 项目级 MCP 配置统一来源 .agents/mcp.json（按选中宿主项目级格式分发，写入即逐个实测调用）
 ```
 
 实际生成的 Skill 源文件还须安装 / 链接到所选宿主的真实项目级技能目录，并验证可见、可调用；只保存在 `.ai-workflow/skills/` 不代表已安装。各模式的精确资产清单以 `references/05-workflow-mode.md` 为准。
@@ -128,11 +132,17 @@ RECOMMENDED-SKILLS.md                     # 获准更新 README 但写入失败�
 
 `Glob` `LS` `Read` `Write` `Edit` `AskUserQuestion` `WebSearch` `WebFetch` `Task`，以及 MCP：`context7`、`codegraph`。`integrations/mcp.json` 仅为参考结构；宿主配置格式、认证变量和保存位置须按所选工具的官方文档适配，不得直接假定可跨工具复制。
 
-本地脚本：`scripts/detect-agents.mjs`（探测本机已安装的 AI 开发工具与当前会话）、`scripts/codegraph.mjs`（代码图 CLI 兜底）。
+本地脚本：`scripts/detect-agents.mjs`（探测本机已安装的 AI 开发工具与当前会话，并输出通用落点 `.agents/skills/`）、`scripts/codegraph.mjs`（代码图 CLI 兜底）。
 
 ## 8. 版本
 
-当前版本：1.0.10
+当前版本：1.0.13
+
+1.0.13：审查修复——语言规则统一为「默认中文、跟随用户语言」，自检清单语言检查项同步；五大支柱补充一句话定义；frontmatter 触发描述补充中文触发场景与「推荐 Skills」能力；`03-research.md` 小节编号对齐阶段号（3.x → 2.x）；自检清单章节归序（十-A / 十-B / 十一-B）；`verify-parity.mjs` 断言与 1.0.12 措辞同步并新增支柱定义检查；`05-workflow-mode.md` 与 `WORKFLOW-GUIDE.md` 补充目录。
+
+1.0.12：审核修复——澄清七个必经阶段与可选 3.5 分支；补充无 AskUserQuestion 时的对话降级；统一检索优先级；同步 README 工作流和版本信息。
+
+1.0.11：工作流安装下沉与调通验证——生效落点改为多选勾选（当前会话 / 全部已探测工具 / 通用目录 `.agents/` / 手工指定可任意组合）；OpenSpec（宿主侧件）、Superpowers、Ponytail、gstack、AOCI 技能件统一下沉项目 `.agents/skills/` 作为唯一共享来源（宿主不识别时分发副本，OpenSpec CLI 本体与 `openspec/` 目录不变）；新增项目级 MCP 配置（`.agents/mcp.json` 统一来源 + 按宿主项目级格式分发，写入即逐个实测调用，未调通标 BLOCKED）；新增安装完整性门禁（每个选中落点必需 Skill 齐全并核对）；新增可选 §3.5.9 完成测试（调通矩阵：技能可见性、可调用性、MCP 连通）；`detect-agents.mjs` 输出增加 `universalSkillsDir` 与通用落点说明。
 
 1.0.10：一致性修复——自检清单与 AGENTS 模板的通用强制规则条数对齐（7 条）；全栈 / 仅前端 / 仅后端维度矩阵归位 §1.0 主节，§1.0-A/B 编号与交叉引用同步归位；自检清单检索口径统一为 Context7 优先、按工具开关降级；框架内置组件模板去除硬编码组件配置，全部改为占位符；SQL 幂等写入语法按 PostgreSQL / MySQL 区分，禁止跨库套用。
 

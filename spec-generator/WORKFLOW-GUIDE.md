@@ -2,6 +2,20 @@
 
 本教程面向使用 `spec-generator` 的人和 Agent。工作流模式是**可选**的：不启用时，`spec-generator` 仍然是「预检 → 检索 → 生成规范 → 自检 → Skills 推荐」的原流程，不新增任何依赖。
 
+## 目录
+
+1. 什么时候值得启用
+2. 启用前会装什么，费不费 token
+3. 第一步：探测本机开发工具
+4. 第二步：确认三件事
+5. 新项目路径
+6. 老项目路径
+7. 规范要跟着工作流走
+8. 日常怎么用
+9. 跨工具验收清单
+10. 常见问题
+11. 与 spec-generator 的关系
+
 启用后，项目规范以用户提供的《AI 工程化开发工作流手册》为骨架。完整模式固化「Git / AOCI 认知 → OpenSpec 规格审批 → `implement-change` → Superpowers 计划与逐任务 TDD → `project-quality-gate` → Ponytail review → 风险触发 gstack review / QA → 项目最终验证 → OpenSpec verify → AOCI 对齐 → 按需 sync → archive」；轻量模式不包含完整规格闭环，并明确标记能力缩减。两种模式都会产出项目自己的 `docs/ai-workflow-guide.md`。
 
 ---
@@ -52,17 +66,18 @@ Agent 在启用前必须先把这张表完整展示给你，并取得你明确�
 node scripts/detect-agents.mjs --project /path/to/your-project
 ```
 
-输出包含三件事：
+输出包含四件事：
 
 1. **当前会话**：本次是在哪个工具里运行的；
 2. **已安装工具**：每个工具的 CLI、应用、配置目录、项目目录证据；
-3. **技能落点**：每个工具应该把 Skill 放在哪里。
+3. **技能落点**：每个工具应该把 Skill 放在哪里；
+4. **通用落点**：`.agents/skills/`（跨工具共享，工作流组件统一下沉于此，可与其他落点组合勾选）。
 
-需要机器可读结果时加 `--json`。
+需要机器可读结果时加 `--json`（含 `universalSkillsDir` 字段）。
 
 内置支持清单（数据驱动，新增工具只需在脚本的 `AGENTS` 数组追加一条）：Claude Code、Qoder、TRAE CN、ZCode、Cursor、Codex CLI、Gemini CLI、Windsurf。
 
-探测结果只是候选。**目标工具由你选择**：当前会话、全部已探测工具、手工指定，或暂不启用。落点一律取探测输出，不要在文档里写死某个 IDE 的目录。
+探测结果只是候选。**生效落点由你多选勾选**（可任意组合）：当前会话工具、全部已探测工具、通用目录 `.agents/`，或手工指定；也可以暂不启用。落点一律取探测输出，不要在文档里写死某个 IDE 的目录。
 
 此探测只识别 Agent / IDE，不代表工作流组件已安装。对用户选定的每个目标宿主，另外核对 AOCI-CODE、OpenSpec、Superpowers、Ponytail、gstack，以及 `ai-dev-workflow` / `implement-change` / `project-quality-gate` 的安装与加载状态。使用该宿主官方插件清单、版本命令和技能目录检查；无法访问时标「无法确认」。只在用户同意具体依赖和安装操作后安装。
 
@@ -74,7 +89,7 @@ Agent 会用一次提问收集：
 
 | 问题 | 选项 |
 |---|---|
-| 在哪些工具中生效 | 当前会话（推荐）/ 全部已探测工具 / 手工指定 / 暂不启用 |
+| 生效落点（**多选勾选**，可任意组合） | 当前会话工具（推荐勾选）/ 全部已探测工具 / 通用目录 `.agents/`（跨工具共享）/ 暂不启用（不勾选任何项）；Other 手工指定目录 |
 | 工作流范围 | 完整模式（推荐）/ 轻量模式 / 自定义 |
 | 项目阶段 | 新项目（空仓库或只有基线提交）/ 老项目（已有规范或代码） |
 
@@ -133,9 +148,11 @@ find <选中的工具目录> -type f | grep -Ei 'apply' || true
 
 还会命中就先确认 profile 已保存，再 `openspec update` 并重启 IDE。不能只凭模型说「不会调用 apply」。
 
+OpenSpec CLI 本体与项目根 `openspec/` 规格目录保持官方方式不动；OpenSpec 的**宿主侧技能 / 工作流入口件**（原按工具各装一份的 workflows / skills / 命令件）统一下沉到项目 `.agents/skills/`，宿主能识别 `.agents/` 约定的直接生效，不能的再分发到该宿主落点（分发副本，更新以 `.agents/` 为准）。
+
 ### 5.5 完整模式：装 Superpowers 关键 Skills
 
-克隆到项目外的个人工具目录，再复制到各工具落点：
+克隆到项目外的个人工具目录，再统一下沉到项目 `.agents/skills/`，宿主不识别 `.agents/` 约定时再分发到各工具落点：
 
 ```bash
 git clone --depth 1 https://github.com/obra/superpowers.git ~/Developer/agent-tools/superpowers
@@ -143,20 +160,30 @@ git clone --depth 1 https://github.com/obra/superpowers.git ~/Developer/agent-to
 
 至少复制这些：`using-superpowers`、`writing-plans`、`executing-plans`、`test-driven-development`、`verification-before-completion`、`requesting-code-review`、`finishing-a-development-branch`。
 
-目标目录取探测输出的「技能落点」。同名目录已存在时先比对差异，不要盲覆盖。
+`.agents/skills/` 是项目级唯一共享来源并纳入版本控制；宿主落点是分发副本。同名目录已存在时先比对差异，不要盲覆盖。
 
-复制前记录仓库 URL 与当前 commit SHA，检查计划复制的 Skills 文件和许可证；后续升级要重新记录 SHA 并审阅差异，保证多个工具使用同一版本。
+复制前记录仓库 URL 与当前 commit SHA，检查计划复制的 Skills 文件和许可证；后续升级要重新记录 SHA 并审阅差异，保证所有落点使用同一版本。Ponytail、gstack、AOCI 技能件同样按此规则下沉 `.agents/skills/`（宿主有全局机制要求时，经你确认可全局安装，项目内仍保留 `.agents/` 副本供追溯）。
 
 ### 5.6 建立项目级工作流 Skills
 
-启用工作流时生成并安装 `ai-dev-workflow`。完整模式还必须生成并安装 `implement-change` 与 `project-quality-gate`；轻量模式生成 `project-quality-gate`，但不生成 `implement-change`；自定义模式只生成用户选中的组件。`.ai-workflow/skills/` 是来源副本，单独放在那里不保证宿主会加载。
+启用工作流时生成并安装 `ai-dev-workflow`。完整模式还必须生成并安装 `implement-change` 与 `project-quality-gate`；轻量模式生成 `project-quality-gate`，但不生成 `implement-change`；自定义模式只生成用户选中的组件。Skill 统一存放项目 `.agents/skills/` 并分发到各选中宿主真实项目级技能目录；`.ai-workflow/skills/` 是来源副本，单独放在那里不保证宿主会加载。
+
+**安装完整性核对（强制）**：按模式列出必需 Skill 清单——完整模式 `ai-dev-workflow` + `implement-change` + `project-quality-gate`（+ 启用的依赖技能），轻量模式 `ai-dev-workflow` + `project-quality-gate`，自定义模式按确认清单——对每个选中落点（含 `.agents/skills/`）逐一核对 `SKILL.md` 齐全；缺失即补装并复验，核对结果写入安装记录。任何落点不齐全不得标记工作流已接入。
 
 - 完整模式（或用户自定义启用规格交接时）的 `implement-change`：只接收人工批准的 OpenSpec change；读取 AOCI；按阶段零开关用 CodeGraph 或 Glob / 定向 Read 复查影响面，用 Context7 或 WebSearch / WebFetch 核对第三方版本文档；调用所选实施计划和 TDD 流程；发现规格缺口时暂停并返回规格阶段。轻量模式不生成此 Skill。
 - `project-quality-gate`：完整模式在逐任务 TDD 与相关回归测试通过后、Ponytail 前执行，核对批准标准、项目规则和测试证据；轻量模式在实际实施和所选检查后、完成报告前执行。仅前端检查 UI 和实际存在的 API，不检查后端或数据库迁移；仅后端检查 API、安全 / 数据权限及实际存在的数据库变更，不检查前端 UI；全栈覆盖两侧。完整模式在 Ponytail / 风险适用的 gstack 审查之后，还要按项目类型和用户选择运行最终完整测试、类型检查、lint、构建；轻量 / 自定义只运行启用的检查。CI/CD 按用户决定裁剪；输出逐项 PASS / FAIL / BLOCKED 证据矩阵。缺失或不可调用时，按所选模式要求阻断。
 
 完整模式中实施权唯一归 Superpowers，OpenSpec 只管规格；gstack 用于风险评审、QA 和获准后的发布流程，不另起第二个实施计划。轻量模式不调用这些工具。
 
-### 5.7 生成规范 + 工作流资产
+### 5.7 配置项目级 MCP（强制）
+
+工作流需要的 MCP（Context7 / CodeGraph，按阶段零开关决定）统一存放到当前项目：
+
+1. 以 `<项目根>/.agents/mcp.json` 为统一来源（结构沿用 `integrations/mcp.json` 参考格式，认证用环境变量引用如 `${CONTEXT7_API_KEY}`，禁止写死密钥）。
+2. 对每个选中宿主，按其官方项目级 MCP 配置格式分发（如 Claude Code 项目 `.mcp.json`、Cursor `.cursor/mcp.json`、TRAE `.trae/mcp.json` 等，具体格式与路径以各宿主官方文档为准，禁止跨工具直接复制）；能识别 `.agents/` 约定的宿主以统一来源为准。
+3. **写入即实测，不可跳过**：对每个已配置 MCP 立即做一次实测调用（Context7 执行一次 `resolve-library-id` 测试查询；CodeGraph 执行 `codegraph_status` 或 CLI 探测）。失败时给出修复指引（配置位置、环境变量、安装命令）并标 BLOCKED；未调通不得标记工作流已接入。
+
+### 5.8 生成规范 + 工作流资产
 
 回到 `spec-generator` 主流程，以所选模式为规范骨架。完整模式必须写入 OpenSpec / Superpowers 的实际流程与「禁止 OpenSpec apply」；轻量模式只写已配置的本地流程与门禁，不得写入未安装工具或声称具有完整规格闭环；自定义模式只写已选阶段。以下文件树是完整模式，其他模式须移除未启用的工具和资产：
 
@@ -164,6 +191,10 @@ git clone --depth 1 https://github.com/obra/superpowers.git ~/Developer/agent-to
 project-root/
 ├── AGENTS.md                        # 追加 ai-dev-workflow 受管区块
 ├── docs/ai-workflow-guide.md        # 属于你项目的教程
+├── .agents/
+│   ├── rules/                       # 规范规则目录
+│   ├── skills/                      # 通用技能目录（跨工具共享的唯一事实来源）
+│   └── mcp.json                     # 项目级 MCP 配置统一来源（见 5.7）
 ├── .ai-workflow/
 │   ├── required-checks.md
 │   ├── workflow-state.md
@@ -174,9 +205,9 @@ project-root/
 └── openspec/                        # 仅完整模式
 ```
 
-完整模式的三个 Skill、轻量模式的 `ai-dev-workflow` 与 `project-quality-gate`、以及自定义模式实际启用的 Skill 源文件，须安装 / 链接到探测结果提供的宿主项目级技能目录，并在每个目标工具中验证可见可调用。
+完整模式的三个 Skill、轻量模式的 `ai-dev-workflow` 与 `project-quality-gate`、以及自定义模式实际启用的 Skill 源文件，须统一存放项目 `.agents/skills/` 并安装 / 链接到探测结果提供的宿主项目级技能目录（分发副本），并在每个选中落点按 5.6 的完整性核对验证可见可调用。
 
-### 5.8 用垂直切片验收
+### 5.9 用垂直切片验收
 
 不要拿「完整业务系统」做第一次联调。完整模式选一个符合项目类型的小任务，验证 AOCI → propose → 批准 → `implement-change` → 计划 → TDD → 适用检查与门禁 → Ponytail → 风险适用的 gstack → verify → AOCI 对齐 → 按需 sync/archive。轻量模式验证本地规则 → 计划 → 项目实施 → 已选检查 → `project-quality-gate`；不得调用未启用的完整模式工具。自定义模式只验证用户选择的阶段。
 
@@ -259,6 +290,9 @@ project-root/
 
 - [ ] 新建会话后 `AGENTS.md` 进入上下文
 - [ ] `spec-generator` 可见并能按其意图流程运行
+- [ ] 每个选中落点（含 `.agents/skills/`）的必需 Skills 齐全，且有完整性核对记录
+- [ ] OpenSpec（宿主侧件）/ Superpowers / Ponytail / gstack 等工作流组件已下沉项目 `.agents/`，有来源记录（URL、commit SHA），宿主落点为分发副本
+- [ ] 项目级 MCP 配置已写入（`.agents/mcp.json` 统一来源 + 各选中宿主项目级格式），且逐个实测可调用
 - [ ] 已启用的 `ai-dev-workflow` 在所选工具真实项目技能目录可见可调用
 - [ ] （完整模式）OpenSpec 在当前工具生成正确入口，且 `apply` 不在可用 Skill / Command 列表中
 - [ ] （完整模式）总控 Skill 能从已批准 propose 转入计划与 TDD；只有批准的规格进入 `implement-change`
@@ -268,6 +302,7 @@ project-root/
 - [ ] （完整模式）门禁通过后有 Ponytail review 结果；风险适用的 gstack review / QA 已执行或有用户批准的替代方式
 - [ ] （完整模式）OpenSpec verify 和 AOCI 对齐检查有真实结果；sync / archive 仅在门禁通过后执行
 - [ ] 故意让一项检查失败时，完整模式停止在审查阶段且不执行 sync/archive；轻量模式标记未完成并报告失败门禁
+- [ ] 完成测试已按用户选择执行并输出调通矩阵，或如实标注「未执行完成测试」
 - [ ] 未把机器绝对路径、密钥写进仓库
 
 ---
@@ -283,7 +318,7 @@ project-root/
 | `apply` 还在 | profile 未保存为自定义，或没执行 `openspec update` |
 | AOCI 未加载或 verify/check 未对齐 | 按当前 AOCI Guide / MCP 流程处理并复核；未对齐时阻断归档 |
 | 自定义实施或质量门禁 Skill 不可见 | 检查真实项目级技能落点并重启会话；未加载前标 BLOCKED |
-| MCP 连不上 | 检查服务地址、认证方式与用户级配置；密钥不要进仓库 |
+| MCP 连不上 | 核对 `.agents/mcp.json` 与该宿主项目级 MCP 配置是否一致、环境变量密钥是否生效；重开会话后重测 |
 | 检查全部通过但 Agent 说没证据 | 让 Agent 贴真实终端输出；无输出即视为未执行 |
 
 ---
