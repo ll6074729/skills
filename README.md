@@ -21,6 +21,7 @@
 ```text
 spec-generator/
 ├── SKILL.md
+├── evals/            # 行为评估场景
 ├── references/       # 任务范围、项目事实、规范依据与交付
 ├── templates/        # 规范模板与检查清单
 └── scripts/
@@ -28,3 +29,5 @@ spec-generator/
 ```
 
 在仓库根目录运行 `node spec-generator/scripts/verify-parity.mjs` 检查技能元信息与入口引用。
+
+行为评估场景位于 `spec-generator/evals/evals.json`。使用隔离的示例项目逐个运行提示词，对照断言检查实际产物；静态检查不会执行这些场景。

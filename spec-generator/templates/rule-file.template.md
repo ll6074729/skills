@@ -24,12 +24,14 @@
 - 审查必须确认{{REVIEW_ITEM_2}}
 - 审查必须拒绝{{REJECT_CASE_1}}
 - 审查必须拒绝{{REJECT_CASE_2}}
-{{#if RELATED_RULES}}
-- 涉及{{RELATED_RULES}}时，必须继续读取对应规则文件
-{{/if}}
+{{RELATED_RULES_IF_APPLICABLE}}
 
 ## 技术栈特定要求
 
 > 以下要求基于用户采用的`{{TECH_STACK}}`技术栈最佳实践生成。
 
 {{TECH_STACK_SPECIFIC_REQUIREMENTS}}
+
+## 依据（按需保留）
+
+{{SOURCE_REFERENCES_IF_APPLICABLE}}
